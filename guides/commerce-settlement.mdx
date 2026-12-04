@@ -19,6 +19,8 @@ Settlement credits the workspace book you chose in Settings (**USD** or **USDC**
 | Fees on you (default) | Product amount minus the Commerce fee |
 | `pass_fees_to_payer: true` | Full product amount (payer already covered the fee) |
 
+[Card payments](/guides/commerce-card) always pass the processing fee to the payer, settle later than other methods, and are held back in part by a rolling reserve.
+
 Currency conversion (when the payer paid in another currency) happens at clear time into USDC clearing; settle then moves the due amount into your chosen settlement book.
 
 ## What this means for your integration

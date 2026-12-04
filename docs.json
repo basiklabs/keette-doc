@@ -73,6 +73,7 @@
               "guides/commerce-customers",
               "guides/commerce-billing",
               "guides/commerce-checkout",
+              "guides/commerce-card",
               "guides/commerce-settlement"
             ]
           },
