@@ -61,6 +61,8 @@ Or pass `invoice_id` to open checkout for an existing unpaid invoice (omit amoun
 | `fields_editable` | When `true`, payer can edit name / email / amount on the page |
 | `brand_color` | Hex `#RRGGBB` for the hosted page primary |
 
+Amounts must meet [product minimums](/guides/commerce-products#minimum-amounts) (NGN ₦100, KES/TZS 10, USD/USDC/USDT $5). Crypto pay still needs ≥ $5; NGN bank transfer needs ≥ ₦500.
+
 ## Verify payment
 
 Poll until `paid` is true (hosted page and your backend can both use this):

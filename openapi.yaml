@@ -3701,13 +3701,15 @@ components:
           format: double
           description: >
             Price in major units (2dp for all currencies, including USDC/USDT).
-            Use with or instead of `amount_minor`.
+            Use with or instead of `amount_minor`. Minimums: NGN 100, KES/TZS 10,
+            USD/USDC/USDT 5; other fiat ≥ $5 USDC equivalent. Below minimum →
+            `amount_below_minimum`.
         amount_minor:
           type: integer
           format: int64
           description: >
             Price in commerce minor units (always 2dp — USDC `25.00` → 2500,
-            not Ledger 6dp).
+            not Ledger 6dp). Same currency minimums as `amount`.
         billing_interval:
           type: string
           enum: [week, month, year]

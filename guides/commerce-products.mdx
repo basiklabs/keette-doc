@@ -46,6 +46,20 @@ curl https://api.keette.com/v1/products \
 
 Responses use `object: "commerce_product"` with nested `pricing` (money + fees) and `media` (images / URL). Prefer `amount_minor` when you need exact Ledger integers; otherwise `amount` is accepted as a major-unit float.
 
+## Minimum amounts
+
+Catalogue prices must meet these floors (commerce 2dp). Below-minimum creates return `amount_below_minimum`.
+
+| Currency | Minimum |
+| -------- | ------- |
+| NGN | ₦100 |
+| KES | 10 |
+| TZS | 10 |
+| USD / USDC / USDT | $5.00 |
+| Other fiat | $5.00 USD equivalent (FX) |
+
+**Rails:** crypto collect still needs ≥ $5. NGN bank transfer (Paycashless VA) needs ≥ ₦500 even when the product floor is ₦100 — use mobile money for smaller NGN amounts where available.
+
 ## Next
 
 - [Customers](/guides/commerce-customers)
