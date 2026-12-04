@@ -1,0 +1,60 @@
+---
+title: "Card payments"
+description: "Let payers pay by card at checkout. How it works, what it costs, and when you are paid."
+icon: "credit-card"
+---
+
+Card payments let payers pay a [checkout](/guides/commerce-checkout) with a Visa, Mastercard or other card. Card details are entered in secure fields on the hosted checkout and never reach Keette or your servers.
+
+## Availability
+
+Card payments are reviewed by Keette before they are switched on for a workspace.
+
+1. In the dashboard, open **Settings** → **Commerce** → **Card payments**.
+2. Click **Request access**. Keette reviews your request and switches card payments on for your workspace.
+3. Once on, **Card** appears as a payment method on your hosted checkouts.
+
+Card payments are available for checkouts priced in **USD**. If Settings says card payments are not available for your settlement account, choose a different settlement account or contact Keette support.
+
+## What the payer sees
+
+The payer picks **Card**, sees the exact total including the card processing fee, and enters their card details. If their bank asks for extra verification (3-D Secure), a window opens for them to confirm. They then see the success screen, and you receive the usual [payment succeeded webhook](/webhooks/events).
+
+Send payers to the hosted `checkout_url` for card payments. `card` also appears in a checkout's `payment_methods`, but Keette does not provide card fields for headless use yet.
+
+## Fees
+
+The payer always pays the card processing fee, whatever the `pass_fees_to_payer` setting says for other methods. The checkout total is your product price, plus Keette's fee, plus the card network's processing cost, so you receive the product price in full.
+
+For example, a $10.00 product can show a total of about $10.77 at checkout. The exact amount is always shown to the payer before they pay.
+
+## When you are paid
+
+Card money takes longer to reach your balance than other methods:
+
+1. The card network clears the payment (a few days).
+2. Keette receives the money in its bank.
+3. Keette then credits your workspace book at its next settlement.
+
+Until then the payment shows as `pending_settlement`. A paid checkout means the payer paid, not that the money is in your balance yet.
+
+### Rolling reserve
+
+To cover refunds and chargebacks, Keette holds back part of each card payment when it settles. By default this is **10% for 90 days**, and it may be adjusted for your workspace. The held amount is released to your balance automatically when the time is up. It is shown separately from your available balance.
+
+## Refunds
+
+To refund a card payment, contact Keette support. The payer is refunded the full amount they paid, including the card processing fee, and the full refunded amount is taken from your balance: your available balance first, then your reserve. If both are not enough, the rest is taken from your next settlement.
+
+The payment shows how much was refunded.
+
+## Disputes (chargebacks)
+
+A payer can ask their bank to reverse a card payment. When that happens:
+
+1. Keette emails you and answers the dispute for you. If you have proof of the sale, such as an order, delivery or service record, send it to Keette support straight away.
+2. While the dispute is open, the payment is not settled.
+3. If the bank decides **in your favour**, the payment stands and anything held for the dispute is returned to your balance.
+4. If the bank decides **against** the payment, the amount and a dispute fee are taken from your balance, in the same order as refunds.
+
+You are emailed at each stage: opened, won, or lost.

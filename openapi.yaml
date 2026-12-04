@@ -2191,7 +2191,7 @@ paths:
       tags: [Checkouts]
       summary: Payment Methods
       description: |
-        Headless (no hosted page). Which rails (`crypto`, `ngn_va`, `mpesa`)
+        Headless (no hosted page). Which rails (`crypto`, `ngn_va`, `mpesa`, `card`)
         this checkout can be paid with, given its currency and which
         partners this workspace has enabled. Also returned inline on
         `POST /checkouts` as `payment_methods`. Pick one and call
@@ -4180,7 +4180,7 @@ components:
       type: object
       properties:
         object: { type: string, enum: [commerce_payment_method] }
-        method: { type: string, enum: [crypto, ngn_va, mpesa] }
+        method: { type: string, enum: [crypto, ngn_va, mpesa, card] }
         label: { type: string }
 
     PaymentMethodList:
@@ -4200,7 +4200,7 @@ components:
       properties:
         method:
           type: string
-          enum: [crypto, ngn_va, mpesa]
+          enum: [crypto, ngn_va, mpesa, card]
           description: Defaults to the checkout's only available method when omitted.
         asset:
           type: string
@@ -4212,7 +4212,7 @@ components:
       properties:
         object: { type: string, enum: [commerce_rail_quote] }
         note: { type: string }
-        method: { type: string, enum: [crypto, ngn_va, mpesa] }
+        method: { type: string, enum: [crypto, ngn_va, mpesa, card] }
         product: { $ref: "#/components/schemas/Money" }
         pay:
           type: object
@@ -4236,7 +4236,7 @@ components:
       properties:
         method:
           type: string
-          enum: [crypto, ngn_va, mpesa]
+          enum: [crypto, ngn_va, mpesa, card]
         network:
           type: string
           description: Crypto only. Defaults to `base`. See the guide for the full chain list.
@@ -4301,7 +4301,7 @@ components:
       properties:
         object: { type: string, enum: [commerce_pay] }
         note: { type: string }
-        method: { type: string, enum: [crypto, ngn_va, mpesa] }
+        method: { type: string, enum: [crypto, ngn_va, mpesa, card] }
         livemode: { type: boolean }
         environment: { type: string, enum: [live, sandbox] }
         crypto: { $ref: "#/components/schemas/CryptoRail" }
