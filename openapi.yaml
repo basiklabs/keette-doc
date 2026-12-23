@@ -915,12 +915,20 @@ paths:
       summary: Create Payout
       description: |
         Create and authorise a send in one step. The API key replaces the
-        workspace PIN. Requires `Idempotency-Key` and a firm `quote_id` from
-        `POST /fx/quotes` — amounts come from the quote (do not send
-        `amount`). The quote `from` currency must match the source
-        `balance_id` currency; the quote `to` currency must match the
-        beneficiary currency. Same-currency sends use an identity quote
-        (`from` == `to`, rate `1`). If maker-checker applies, status is
+        workspace PIN. Requires `Idempotency-Key`.
+
+        **Same-currency send** (the beneficiary currency equals the
+        `balance_id` currency): send `amount` (major units, e.g. `5000.00`)
+        or `amount_minor`. `quote_id` is optional and never needed. If you do
+        send one, a same-currency quote does not expire and its amount is
+        used.
+
+        **Cross-currency send**: `quote_id` from `POST /fx/quotes` is
+        required; amounts come from the quote (do not send `amount`). The
+        quote `from` currency must match the source `balance_id` currency and
+        the quote `to` currency the beneficiary currency.
+
+        If maker-checker applies, status is
         `pending_approval` until a second admin approves in the dashboard.
         `purpose` must be a code from
         [Relationships & purposes](/guides/relationships-and-purposes)
@@ -945,14 +953,14 @@ paths:
               $ref: "#/components/schemas/CreatePayoutRequest"
             examples:
               same_currency:
-                summary: Same-currency send (quote from=to)
+                summary: Same-currency send (amount, no quote)
                 value:
                   beneficiary_id: "bbd938a2-dbbe-43bf-bfb9-1c5dbe444523"
                   balance_id: "3f1c0b2a-8d4e-4a91-9c2f-1a2b3c4d5e6f"
                   purpose: supplier_goods
                   invoice_ref: INV-2026-042
                   note: October supplier invoice
-                  quote_id: "e6bd10ee-6e53-4aaa-9cd0-a2bb980cf73e"
+                  amount: 5000.00
               cross_currency:
                 summary: Cross-currency (firm FX quote)
                 value:
@@ -2914,8 +2922,21 @@ components:
           type: string
         available:
           type: number
-          description: Spendable balance in major units (6 decimal places).
+          description: |
+            Spendable balance in major units (6 decimal places), the main
+            account plus every additional account in this currency. See
+            `accounts` for the split and `main_available` for the main
+            account alone.
           example: 20000.000000
+        main_available:
+          type: object
+          description: |
+            The main account's own available balance (same shape as
+            `available`). Present only when additional accounts exist. Swaps,
+            transfers and pots can use this part only.
+        main_held:
+          type: object
+          description: The main account's own held balance. Present with `main_available`.
         available_minor:
           type: integer
           description: Ledger minor units for `available`.
@@ -2936,6 +2957,45 @@ components:
         clear_held:
           type: string
           example: "0.00"
+        accounts:
+          type: array
+          description: |
+            Additional accounts Keette issued for this currency, with their own
+            balances and pay-in details. Empty for most workspaces. `available`
+            and `held` above already include every account here. An account's
+            `id` is a valid `balance_id` for payouts.
+          items:
+            type: object
+            properties:
+              object:
+                type: string
+                enum: [account]
+              id:
+                type: string
+                format: uuid
+              name:
+                type: string
+              status:
+                type: string
+                enum: [active, frozen]
+              currency:
+                type: string
+              account_number:
+                type: string
+              account_name:
+                type: string
+              bank_name:
+                type: string
+              bank_code:
+                type: string
+              available:
+                type: number
+              available_minor:
+                type: integer
+              held:
+                type: number
+              held_minor:
+                type: integer
         scale:
           type: integer
           description: Ledger decimal places for this currency (2 fiat, 6 stablecoins).
@@ -2948,14 +3008,15 @@ components:
           type: boolean
     CreatePayoutRequest:
       type: object
-      required: [beneficiary_id, balance_id, quote_id, purpose]
+      required: [beneficiary_id, balance_id, purpose]
       properties:
         beneficiary_id:
           type: string
           format: uuid
           description: |
             Id of a saved beneficiary to pay (`GET /beneficiaries`) — where
-            money goes. Currency must equal the quote `to` currency.
+            money goes. Same-currency: its currency equals the `balance_id`
+            currency. Cross-currency: it equals the quote `to` currency.
           example: "bbd938a2-dbbe-43bf-bfb9-1c5dbe444523"
         balance_id:
           type: string
@@ -2978,12 +3039,26 @@ components:
           type: string
           format: uuid
           description: |
-            Firm quote id from `POST /fx/quotes` (omit `purpose`, or leave empty
-            for a payout quote). **Required.** Gross send and recipient amounts
-            are taken from the quote — do not send `amount`. Same-currency:
-            quote with `from` == `to`. Cross-currency: quote `to` must match
-            the beneficiary currency.
+            Firm quote id from `POST /fx/quotes`. **Required for a
+            cross-currency send**, where gross send and recipient amounts are
+            taken from the quote (do not send `amount`). **Optional for a
+            same-currency send** — send `amount` instead.
           example: "e6bd10ee-6e53-4aaa-9cd0-a2bb980cf73e"
+        amount:
+          type: number
+          description: |
+            Same-currency sends without a `quote_id`: the gross amount to send
+            from the balance in major units (`5000.00` is 5,000 naira). Fees
+            come out of it, as on the dashboard. Ignored when `quote_id` is
+            sent.
+          example: 5000.00
+        amount_minor:
+          type: integer
+          format: int64
+          description: |
+            Same as `amount` in minor units (`500000` is 5,000 naira). Use one
+            of the two; `amount_minor` wins if both are sent.
+          example: 500000
     PayoutFeeRequest:
       type: object
       required: [beneficiary_id, balance_id]
@@ -4327,7 +4402,11 @@ components:
         id: { type: string, format: uuid }
         checkout_id: { type: string, format: uuid }
         method: { type: string, enum: [crypto, ngn_va, kes_stk] }
-        status: { type: string, enum: [awaiting, succeeded, failed, expired, canceled] }
+        status:
+          {
+            type: string,
+            enum: [awaiting, succeeded, failed, expired, canceled],
+          }
         amount: { $ref: "#/components/schemas/Money" }
         failure_reason: { type: string }
         expires_at: { type: string, format: date-time }
