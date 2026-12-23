@@ -15,18 +15,19 @@ A **payout** debits one of your books and pays a [beneficiary](/guides/beneficia
   <Step title="Pick corridor + beneficiary">
     [Corridors](/guides/corridors) → create or reuse a [beneficiary](/guides/beneficiaries).
   </Step>
-  <Step title="Lock a firm quote">
+  <Step title="Lock a firm quote (cross-currency only)">
     `POST /v1/fx/quotes` with `from` (source balance currency), `to` (beneficiary
-    currency), and exactly one of `amount_from` / `amount_to`. Same-currency
-    sends use `from` == `to` (identity quote, rate `1`).
+    currency), and exactly one of `amount_from` / `amount_to`. Skip this step
+    when the beneficiary is in the same currency as the balance: send `amount`
+    on create instead.
   </Step>
   <Step title="Fee preview (optional)">
     `POST /v1/payouts/fee` with `balance_id`, `beneficiary_id`, and the
     unexpired `quote_id` (or `amount` / `recipient_amount` for an estimate).
   </Step>
   <Step title="Create">
-    `POST /v1/payouts` with `balance_id`, `beneficiary_id`, and `quote_id` —
-    amounts come from the quote. Poll `GET /v1/payouts/{id}` or wait for webhooks.
+    `POST /v1/payouts` with `balance_id`, `beneficiary_id`, and either `amount`
+    (same currency) or `quote_id` (cross-currency). Poll `GET /v1/payouts/{id}` or wait for webhooks.
   </Step>
 </Steps>
 
@@ -55,6 +56,27 @@ curl https://api.keette.com/v1/payouts \
 ```
 
 Always send a stable **`Idempotency-Key` header** (8–100 characters) so retries do not double-send. Do not put the key in the JSON body.
+
+### Same-currency sends
+
+When the beneficiary currency equals the `balance_id` currency, no quote is needed. Send `amount` (major units, `5000.00` is 5,000 naira) or `amount_minor` (`500000`):
+
+```bash
+curl https://api.keette.com/v1/payouts \
+  -H "Authorization: Bearer sk_test_…" \
+  -H "Content-Type: application/json" \
+  -H "Idempotency-Key: pay-2026-04-01-bola" \
+  -d '{
+    "beneficiary_id": "…",
+    "balance_id": "…",
+    "amount": 5000.00,
+    "purpose": "supplier_goods"
+  }'
+```
+
+A `quote_id` is still accepted for same-currency sends and does not expire; its amount is used. Existing integrations keep working unchanged.
+
+### Cross-currency sends
 
 `quote_id` is **required**. Do not send `amount` on create — the quote supplies both the debit and what the beneficiary receives. Keette checks:
 
